@@ -6,8 +6,14 @@ import type { Activity, Delivery, EnquiryStatus, Product, QuoteRequest, Workflow
 type Route = { page: string; id?: string }
 type QuoteForm = Omit<QuoteRequest, 'id' | 'status' | 'salesperson' | 'followUp' | 'createdAt'>
 
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '')
+
 function routeFromPath(): Route {
-  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  const pathname = window.location.pathname
+  const appPath = basePath && (pathname === basePath || pathname.startsWith(`${basePath}/`))
+    ? pathname.slice(basePath.length) || '/'
+    : pathname
+  const path = appPath.replace(/\/+$/, '') || '/'
   if (path === '/catalogue') return { page: 'catalogue' }
   if (path.startsWith('/products/')) return { page: 'product', id: path.slice('/products/'.length) }
   if (path === '/planner') return { page: 'planner' }
@@ -55,7 +61,7 @@ function App() {
   }, [])
 
   const navigate = (path: string) => {
-    window.history.pushState({}, '', path)
+    window.history.pushState({}, '', `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`)
     setRoute(routeFromPath())
     setMenuOpen(false)
     setFormState(null)

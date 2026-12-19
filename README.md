@@ -15,6 +15,10 @@ npm run dev
 
 Vite prints the local URL, normally `http://localhost:5173`. Create a production build with `npm run build`; preview it with `npm run preview`. On Windows PowerShell, if script execution blocks `npm.ps1`, run the same commands as `npm.cmd install`, `npm.cmd run dev`, and so on.
 
+## Deploy to GitHub Pages
+
+The repository includes a GitHub Actions workflow that builds and deploys the site when changes are pushed to `main`. In the repository settings, open **Pages** and set the build and deployment source to **GitHub Actions**. The project base path is configured for `https://smkzhosmkzho-hash.github.io/Terra_tiles/`, and the workflow publishes a `404.html` fallback for client-side routes.
+
 ## Website and demo ERP
 
 - `/` — brand home, featured products, benefits, service area, and contact CTA
