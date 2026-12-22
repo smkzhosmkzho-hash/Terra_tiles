@@ -15,10 +15,6 @@ npm run dev
 
 Vite prints the local URL, normally `http://localhost:5173`. Create a production build with `npm run build`; preview it with `npm run preview`. On Windows PowerShell, if script execution blocks `npm.ps1`, run the same commands as `npm.cmd install`, `npm.cmd run dev`, and so on.
 
-## Deploy to GitHub Pages
-
-The repository includes a GitHub Actions workflow that builds and deploys the site when changes are pushed to `main`. In the repository settings, open **Pages** and set the build and deployment source to **GitHub Actions**. The project base path is configured for `https://smkzhosmkzho-hash.github.io/Terra_tiles/`, and the workflow publishes a `404.html` fallback for client-side routes.
-
 ## Website and demo ERP
 
 - `/` — brand home, featured products, benefits, service area, and contact CTA
@@ -30,39 +26,43 @@ The repository includes a GitHub Actions workflow that builds and deploys the si
 
 The ERP includes an overview dashboard, enquiries, products and stock, quotes and orders, deliveries, and an activity feed. Staff can update enquiry and delivery statuses. Updates and new locally submitted leads are kept in browser `localStorage` under the `terratile.*` keys. Use the same browser profile to see the records again. Clearing site storage resets the sample data. Seed data includes example records for demonstration.
 
-Quote requests created locally appear in the Enquiries list. If the optional webhook is configured, the form posts to n8n instead; successful webhook submissions are acknowledged clearly, and do not claim a lead was saved in the ERP. Network and non-2xx webhook failures are shown as failures, not successes.
+Quote requests are sent to the configured n8n webhook. A request is reported as successful only after the webhook returns a 2xx response with JSON containing `"success": true`. Without a configured webhook, or if the response does not confirm success, the form shows an error rather than claiming the request was saved.
 
 ## Connect n8n
 
-1. In n8n, create a workflow with a **Webhook** trigger. Use `POST`, configure a test or production webhook URL, and activate the workflow when ready.
+1. In n8n, create a workflow with a **Webhook** trigger. Use `POST`, select the production webhook URL, and activate the workflow.
 2. Add the downstream actions you need, for example email/CRM notification and internal lead capture. Do not treat the browser as a trusted system of record.
-3. Copy the webhook URL into a local `.env` file:
+3. Configure the public webhook URL as `VITE_N8N_WEBHOOK_URL`. The production build uses `.env.production`, currently set to the provided endpoint. For local development, copy `.env.example` to `.env.local` and set:
 
    ```dotenv
-   VITE_N8N_WEBHOOK_URL=https://your-n8n-host/webhook/your-webhook-id
+   VITE_N8N_WEBHOOK_URL=https://your-n8n-host/webhook/your-production-webhook-id
    ```
 
-4. Restart the Vite dev server after changing environment variables. For a deployed frontend, configure this public URL at build/deployment time and rebuild.
+   Restart the Vite dev server after changing the value.
+4. For GitHub Pages, build with `npm run build` and publish the generated `dist/` contents. `.env.production` supplies the production webhook URL automatically. To configure it in a Pages build workflow instead, set the `VITE_N8N_WEBHOOK_URL` environment variable (a GitHub Actions repository variable is suitable) and run the same build. If building locally in PowerShell, run:
 
-The form sends `Content-Type: application/json` with this shape:
+   ```powershell
+   $env:VITE_N8N_WEBHOOK_URL = "https://your-n8n-host/webhook/your-production-webhook-id"
+   npm.cmd run build
+   ```
+
+   Vite embeds this URL in the public frontend at build time; a GitHub repository variable is appropriate, not a secret. The configured Pages site base path is `/Terra_tiles/`. Rebuild and republish after changing the URL. The webhook must allow browser requests from the GitHub Pages origin (including CORS preflight for JSON `POST` requests).
+
+The form sends `Content-Type: application/json` with exactly these fields:
 
 ```json
 {
   "name": "Alex Morgan",
   "email": "alex@example.com",
   "phone": "+44 7700 900123",
-  "address": "Bath, BA1 2NT",
   "product": "Heritage Clay",
-  "area": 120,
-  "unit": "m²",
-  "timeframe": "1–3 months",
-  "notes": "Victorian terrace renovation",
-  "source": "TerraTile website",
-  "submittedAt": "2026-12-14T12:00:00.000Z"
+  "roofArea": 120,
+  "location": "Bath, BA1 2NT",
+  "notes": "Victorian terrace renovation"
 }
 ```
 
-The webhook should return a 2xx response to indicate that n8n accepted the request. Configure n8n CORS/webhook response behavior as needed for the browser origin. A webhook URL embedded in a frontend build is public; do not put credentials, API keys, or privileged n8n endpoints in this variable. For production, put a trusted server-side API between the browser and the workflow, and add authentication, validation, spam controls, durable storage, audit logging, and role-based access.
+The webhook should return a 2xx response with a JSON body such as `{"success": true}` to indicate that n8n accepted the request. Configure the n8n Webhook response mode to return this JSON after processing. A webhook URL embedded in a frontend build is public; do not put credentials, API keys, or privileged n8n endpoints in this variable. For production, put a trusted server-side API between the browser and the workflow, and add authentication, validation, spam controls, durable storage, audit logging, and role-based access.
 
 ## Scope and limitations
 
